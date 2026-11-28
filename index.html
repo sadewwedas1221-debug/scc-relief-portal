@@ -111,7 +111,10 @@
         </div>
         <div class="input-group">
             <label>Password</label>
-            <input type="password" id="login-pass" placeholder="Enter Password">
+                        <div style="position: relative;">
+                <input type="password" id="login-pass" placeholder="Enter Password" style="padding-right: 40px;">
+                <span onclick="togglePass()" id="eye-icon" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); cursor: pointer; font-size: 16px; user-select: none;">👁️</span>
+            </div>
         </div>
         <button class="btn-gold" onclick="login()">SIGN IN TO PORTAL</button>
         <p style="margin-top: 20px; font-size: 11px; color: #64748b;">Developed by <strong>A. Sadew Sathsara De Zoysa</strong> (2028 A/L Science)</p>
@@ -251,9 +254,9 @@
     </div>
 </div>
 <script>
-   const firebaseConfig = {
+const firebaseConfig = {
   apiKey: "AIzaSyC7vehForcAxpV_V4DSKB3XjR0050jzJ9c",
-  authDomain: "://firebaseapp.com",
+    authDomain: "scc-relief-portal" + ".firebaseapp.com",
   projectId: "scc-relief-portal",
   storageBucket: "scc-relief-portal.firebasestorage.app",
   messagingSenderId: "722882082112",
@@ -279,6 +282,18 @@ let reliefHistory = [];
     }
 
 const auth = firebase.auth();
+
+function togglePass() {
+    var pInput = document.getElementById('login-pass');
+    var icon = document.getElementById('eye-icon');
+    if (pInput.type === "password") {
+        pInput.type = "text";
+        icon.innerText = "🙈";
+    } else {
+        pInput.type = "password";
+        icon.innerText = "👁️";
+    }
+}
 
 function login() {
     var u = document.getElementById('login-user').value.trim();
