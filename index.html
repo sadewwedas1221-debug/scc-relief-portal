@@ -91,10 +91,11 @@
         .p-present { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
         .p-absent { background: var(--crimson); color: white; border: 1px solid var(--crimson); }
     </style>
-        <script>
+            <script>
         var fbBase = "https://gstatic.com" + "/firebasejs/9.23.0/";
         document.write('<scr' + 'ipt src="' + fbBase + 'firebase-app-compat.js"><\/scr' + 'ipt>');
         document.write('<scr' + 'ipt src="' + fbBase + 'firebase-firestore-compat.js"><\/scr' + 'ipt>');
+        document.write('<scr' + 'ipt src="' + fbBase + 'firebase-auth-compat.js"><\/scr' + 'ipt>');
     </script>
 </head>
 <body>
@@ -110,7 +111,7 @@
         </div>
         <div class="input-group">
             <label>Password</label>
-            <input type="password" id="login-pass" value="12345678">
+            <input type="password" id="login-pass" placeholder="Enter Password">
         </div>
         <button class="btn-gold" onclick="login()">SIGN IN TO PORTAL</button>
         <p style="margin-top: 20px; font-size: 11px; color: #64748b;">Developed by <strong>A. Sadew Sathsara De Zoysa</strong> (2028 A/L Science)</p>
@@ -277,22 +278,28 @@ let reliefHistory = [];
         }).join('');
     }
 
-    function login() {
-        const u = document.getElementById('login-user').value;
-        const p = document.getElementById('login-pass').value;
-        if(u === "principal@scc.lk" && p === "12345678") {
+const auth = firebase.auth();
+
+function login() {
+    var u = document.getElementById('login-user').value.trim();
+    var p = document.getElementById('login-pass').value;
+    auth.signInWithEmailAndPassword(u, p)
+        .then(function() {
             document.getElementById('login-screen').style.display = 'none';
             document.getElementById('portal-screen').style.display = 'block';
             initApp();
-        } else {
-            alert("Invalid Login! Use principal@scc.lk / 12345678");
-        }
-    }
+        })
+        .catch(function(error) {
+            alert("Login Failed: " + error.message);
+        });
+}
 
-    function logout() {
+function logout() {
+    auth.signOut().then(function() {
         document.getElementById('portal-screen').style.display = 'none';
         document.getElementById('login-screen').style.display = 'flex';
-    }
+    });
+}
 
     function switchTab(tabId, btn) {
         document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
