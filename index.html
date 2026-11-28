@@ -87,6 +87,9 @@
         .badge-present { background: #dcfce7; color: #166534; padding: 3px 8px; border-radius: 12px; font-weight: bold; font-size: 12px; }
 
         @media print { header, nav, .no-print { display: none !important; } }
+        .p-btn { padding: 4px 7px; border: none; border-radius: 4px; font-size: 11px; font-weight: bold; cursor: pointer; margin: 1px; }
+        .p-present { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+        .p-absent { background: var(--crimson); color: white; border: 1px solid var(--crimson); }
     </style>
         <script>
         var fbBase = "https://gstatic.com" + "/firebasejs/9.23.0/";
@@ -183,7 +186,7 @@
                 </div>
                 <table>
                     <thead>
-                        <tr><th>Name</th><th>Subject</th><th>Relief Count</th><th>Status</th><th>Action</th></tr>
+                        <tr><th>Name</th><th>Subject</th><th>Reliefs</th><th>Period-Wise Attendance (Click P1-P8 to Toggle)</th><th>Quick Action</th></tr>
                     </thead>
                     <tbody id="attendance-table-body"></tbody>
                 </table>
@@ -321,7 +324,7 @@ let reliefHistory = [];
             }
         });
 
-        teachers.push({ id: Date.now(), name, subject, phone, reliefCount: 0, absent: false, timetable });
+        teachers.push({ id: Date.now(), name, subject, phone, reliefCount: 0, absent: false, absentPeriods: [false,false,false,false,false,false,false,false], timetable });
         document.getElementById('t-name').value = '';
         document.getElementById('t-subject').value = '';
         document.getElementById('t-phone').value = '';
@@ -336,73 +339,136 @@ let reliefHistory = [];
         }
     }
 
-    function toggleAttendance(id) {
-        const t = teachers.find(t => t.id === id);
-        if(t) t.absent = !t.absent;
+   function ensureAbsentArray(t) {
+    if (!t.absentPeriods || t.absentPeriods.length !== 8) {
+        t.absentPeriods = t.absent ? [true,true,true,true,true,true,true,true] : [false,false,false,false,false,false,false,false];
+    }
+    return t.absentPeriods;
+}
+
+function togglePeriod(id, pIndex) {
+    var t = teachers.find(function(item) { return item.id === id; });
+    if(t) {
+        var arr = ensureAbsentArray(t);
+        arr[pIndex] = !arr[pIndex];
+        t.absent = arr.some(function(val) { return val === true; });
         saveData();
     }
+}
 
-    function resetAttendance() {
-        teachers.forEach(t => t.absent = false);
-        generatedReliefs = [];
-          saveData();
+function toggleFullDay(id) {
+    var t = teachers.find(function(item) { return item.id === id; });
+    if(t) {
+        var arr = ensureAbsentArray(t);
+        var makeAbsent = !arr.every(function(val) { return val === true; });
+        t.absentPeriods = [makeAbsent,makeAbsent,makeAbsent,makeAbsent,makeAbsent,makeAbsent,makeAbsent,makeAbsent];
+        t.absent = makeAbsent;
+        saveData();
+    }
+}
+
+function resetAttendance() {
+    teachers.forEach(function(t) {
+        t.absent = false;
+        t.absentPeriods = [false,false,false,false,false,false,false,false];
+    });
+    generatedReliefs = [];
+    saveData();
     renderReliefTable();
-    saveToHistory(selectedDay, generatedReliefs);
-} 
+}
+function generateRelief() {
+    var selectedDay = document.getElementById('day-selector').value;
+    var anyAbsent = teachers.some(function(t) { return ensureAbsentArray(t).includes(true); });
+    if(!anyAbsent) { alert("No absent teachers or periods marked today!"); return; }
 
-    function generateRelief() {
-        const selectedDay = document.getElementById('day-selector').value;
-        const absentTeachers = teachers.filter(t => t.absent);
-        const presentTeachers = teachers.filter(t => !t.absent);
+    generatedReliefs = [];
+    var busyInPeriod = { 0:[], 1:[], 2:[], 3:[], 4:[], 5:[], 6:[], 7:[] };
 
-        if(absentTeachers.length === 0) { alert("No absent teachers marked!"); return; }
+    teachers.forEach(function(teacher) {
+        var absArr = ensureAbsentArray(teacher);
+        var daySchedule = teacher.timetable[selectedDay];
 
-        generatedReliefs = [];
-        let busyInPeriod = { 0:[], 1:[], 2:[], 3:[], 4:[], 5:[], 6:[], 7:[] };
+        for(var p = 0; p < 8; p++) {
+            // Check if this teacher is ABSENT in this specific period AND has a class
+            if(absArr[p] === true && daySchedule[p] && daySchedule[p] !== "") {
+                var classToCover = daySchedule[p];
+                
+                // Find teachers who are PRESENT in period p, FREE in period p, and not already assigned
+                var candidates = teachers.filter(function(pt) {
+                    var ptAbsArr = ensureAbsentArray(pt);
+                    var isPresentThisPeriod = (ptAbsArr[p] === false);
+                    var isFreeThisPeriod = (!pt.timetable[selectedDay][p] || pt.timetable[selectedDay][p] === "");
+                    var notBusy = (busyInPeriod[p].indexOf(pt.id) === -1);
+                    return isPresentThisPeriod && isFreeThisPeriod && notBusy;
+                });
 
-        absentTeachers.forEach(absTeacher => {
-            const daySchedule = absTeacher.timetable[selectedDay];
-            for(let p = 0; p < 8; p++) {
-                const classToCover = daySchedule[p];
-                if(classToCover && classToCover !== "") {
-                    let candidates = presentTeachers.filter(pt => {
-                        const isFree = !pt.timetable[selectedDay][p] || pt.timetable[selectedDay][p] === "";
-                        const notBusy = !busyInPeriod[p].includes(pt.id);
-                        return isFree && notBusy;
+                candidates.sort(function(a, b) { return a.reliefCount - b.reliefCount; });
+
+                if(candidates.length > 0) {
+                    var chosen = candidates[0];
+                    chosen.reliefCount += 1;
+                    busyInPeriod[p].push(chosen.id);
+                    generatedReliefs.push({
+                        period: "Period 0" + (p+1), className: classToCover,
+                        absentName: teacher.name + " (" + teacher.subject + ")",
+                        reliefName: chosen.name + " (" + chosen.subject + ")",
+                        reliefPhone: chosen.phone, rawReliefName: chosen.name
                     });
-                    candidates.sort((a, b) => a.reliefCount - b.reliefCount);
-
-                    if(candidates.length > 0) {
-                        const chosen = candidates;
-                        chosen.reliefCount += 1;
-                        busyInPeriod[p].push(chosen.id);
-                        generatedReliefs.push({
-                            period: `Period 0${p+1}`, className: classToCover,
-                            absentName: `${absTeacher.name} (${absTeacher.subject})`,
-                            reliefName: `${chosen.name} (${chosen.subject})`,
-                            reliefPhone: chosen.phone, rawReliefName: chosen.name
-                        });
-                    } else {
-                        generatedReliefs.push({
-                            period: `Period 0${p+1}`, className: classToCover,
-                            absentName: `${absTeacher.name} (${absTeacher.subject})`,
-                            reliefName: "⚠️ NO FREE TEACHER", reliefPhone: "", rawReliefName: ""
-                        });
-                    }
+                } else {
+                    generatedReliefs.push({
+                        period: "Period 0" + (p+1), className: classToCover,
+                        absentName: teacher.name + " (" + teacher.subject + ")",
+                        reliefName: "NO FREE TEACHER", reliefPhone: "", rawReliefName: ""
+                    });
                 }
             }
-        });
-        saveData();
-        renderReliefTable();
-        saveToHistory(selectedDay, generatedReliefs);
-    }
+        }
+    });
 
-    function sendWhatsApp(phone, teacherName, period, className) {
-        if(!phone) { alert("No WhatsApp number saved!"); return; }
-        const msg = `*SANDALANKA CENTRAL COLLEGE - RELIEF ALERT*%0A%0ADear ${teacherName},%0AYou have a relief period today:%0A• *Period:* ${period}%0A• *Class:* ${className}%0A%0AThank you! - Principal Office`;
-        window.open(`https://wa.me{phone}?text=${msg}`, '_blank');
-    }
+    saveData();
+    renderReliefTable();
+    saveToHistory(selectedDay, generatedReliefs);
+}
 
+function sendWhatsApp(phone, teacherName, period, className) {
+    if(!phone) { alert("No WhatsApp number saved!"); return; }
+    var cleanPhone = phone.replace(/[^0-9]/g, '');
+    if(cleanPhone.startsWith('0')) { cleanPhone = '94' + cleanPhone.substring(1); }
+    var msg = "*SANDALANKA CENTRAL COLLEGE - RELIEF ALERT*%0A%0ADear " + teacherName + ",%0AYou have a relief period today:%0A• *Period:* " + period + "%0A• *Class:* " + className + "%0A%0AThank you! - Principal Office";
+    window.open("https://wa.me" + cleanPhone + "?text=" + msg, "_blank");
+}
+
+function renderAll() {
+    var total = teachers.length;
+    var absent = teachers.filter(function(t) { return ensureAbsentArray(t).includes(true); }).length;
+    document.getElementById('stat-total').innerText = total;
+    document.getElementById('stat-absent').innerText = absent;
+    document.getElementById('stat-present').innerText = total - absent;
+
+    document.getElementById('attendance-table-body').innerHTML = teachers.map(function(t) {
+        var arr = ensureAbsentArray(t);
+        var pBtns = '';
+        for(var p=0; p<8; p++) {
+            var cls = arr[p] ? 'p-btn p-absent' : 'p-btn p-present';
+            pBtns += '<button class="' + cls + '" onclick="togglePeriod(' + t.id + ', ' + p + ')">P' + (p+1) + '</button>';
+        }
+        var isFullAbsent = arr.every(function(val) { return val === true; });
+        var fullBtnText = isFullAbsent ? 'Set Present' : 'Full Absent';
+        var fullBtnCls = isFullAbsent ? 'btn-primary' : 'btn-crimson';
+
+        return '<tr>' +
+            '<td><strong>' + t.name + '</strong></td>' +
+            '<td>' + t.subject + '</td>' +
+            '<td>' + t.reliefCount + '</td>' +
+            '<td>' + pBtns + '</td>' +
+            '<td><button class="' + fullBtnCls + '" style="padding:4px 8px; font-size:11px;" onclick="toggleFullDay(' + t.id + ')">' + fullBtnText + '</button></td>' +
+        '</tr>';
+    }).join('');
+
+    document.getElementById('teachers-list-body').innerHTML = teachers.map(function(t) {
+        return '<tr><td><strong>' + t.name + '</strong></td><td>' + t.subject + '</td><td>' + (t.phone || '-') + '</td><td>' + t.reliefCount + '</td><td><button class="btn-primary" style="padding:4px 8px; font-size:12px;" onclick="editTeacher(' + t.id + ')">Edit</button> <button class="btn-crimson" style="padding:4px 8px; font-size:12px;" onclick="deleteTeacher(' + t.id + ')">Delete</button></td></tr>';
+    }).join('');
+}
     function renderReliefTable() {
         const tbody = document.getElementById('relief-table-body');
         document.getElementById('stat-relief').innerText = generatedReliefs.length;
@@ -417,34 +483,6 @@ let reliefHistory = [];
                 <td>${r.absentName}</td>
                 <td style="color: var(--navy); font-weight: bold;">${r.reliefName}</td>
                 <td>${r.reliefPhone ? `<button class="btn-whatsapp" onclick="sendWhatsApp('${r.reliefPhone}', '${r.rawReliefName}', '${r.period}', '${r.className}')">📲 WhatsApp</button>` : '-'}</td>
-            </tr>
-        `).join('');
-    }
-
-    function renderAll() {
-        const total = teachers.length;
-        const absent = teachers.filter(t => t.absent).length;
-        document.getElementById('stat-total').innerText = total;
-        document.getElementById('stat-absent').innerText = absent;
-        document.getElementById('stat-present').innerText = total - absent;
-
-        document.getElementById('attendance-table-body').innerHTML = teachers.map(t => `
-            <tr>
-                <td><strong>${t.name}</strong></td>
-                <td>${t.subject}</td>
-                <td>${t.reliefCount}</td>
-                <td>${t.absent ? '<span class="badge-absent">ABSENT</span>' : '<span class="badge-present">PRESENT</span>'}</td>
-                <td><button class="btn-primary" style="padding:4px 10px; font-size:12px;" onclick="toggleAttendance(${t.id})">Mark ${t.absent ? 'Present' : 'Absent'}</button></td>
-            </tr>
-        `).join('');
-
-        document.getElementById('teachers-list-body').innerHTML = teachers.map(t => `
-            <tr>
-                <td><strong>${t.name}</strong></td>
-                <td>${t.subject}</td>
-                <td>${t.phone || '-'}</td>
-                <td>${t.reliefCount}</td>
-                <td><button class="btn-crimson" style="padding:4px 8px; font-size:12px;" onclick="deleteTeacher(${t.id})">Delete</button></td>
             </tr>
         `).join('');
     }
