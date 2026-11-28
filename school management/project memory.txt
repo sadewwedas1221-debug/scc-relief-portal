@@ -1,0 +1,15 @@
+Hi! මම A. Sadew Sathsara De Zoysa (2028 A/L Science - Sandalanka Central College).
+අපි දෙන්නා එකතු වෙලා අපේ ඉස්කෝලෙට "Smart School & Auto-Relief Web Portal" එකක් හදන්න පටන් ගත්තා. 
+
+මෙතෙක් අපි කරපු දේවල්:
+1. විදුහල්පතිතුමාට දෙන්න Royal Theme (Midnight Navy #0b162c, Gold #d4af37, Crimson #8b1e24) එකෙන් Project Proposal PDF එකක් හැදුවා.
+2. Built-in CSS පාවිච්චි කරලා Login Screen එකයි Royal Dashboard UI (portal.html) එකයි හැදුවා.
+
+අපේ System එකේ තියෙන්න ඕන විශේෂාංග:
+- ඕනෑම Phone, Tab, හෝ Laptop එකකින් log වෙන්න පුළුවන් Web App එකක් (Free hosting: Vercel / GitHub Pages).
+- දවසකට Periods 8ක් තියෙනවා.
+- උදේට Absent ගුරුවරුන්ව ලකුණු කළාම, ඒ වෙලාවට Free ඉන්න ගුරුවරුන්ව සාධාරණ විදිහට (අඩුවෙන්ම Relief කරපු අයට මුල් තැන දීලා) Auto-Relief තෝරලා දෙන්න ඕනේ.
+- Print / Official PDF සහ WhatsApp Alerts යවන්න පුළුවන් වෙන්න ඕනේ.
+- මට coding ගැන ලොකු දැනුමක් නැති නිසා (මම කලින් Python CustomTkinter වලින් Bell System එකක් හැදුවා), හැම code එකක්ම සරලව, පැහැදිලිව, copy-paste කරන්න පුළුවන් විදිහට කොටස් වශයෙන් දෙන්න.
+
+දැන් මට විදුහල්පතිතුමාගෙන් අනුමැතිය ලැබුණා! අපි ඊළඟ පියවර විදිහට Teachers Database, Daily Attendance සහ Auto-Relief Logic එක හදන්න පටන් ගමු.
