@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SCC - Royal Staff & Auto-Relief Portal</title>
+    <style>
+        :root {
+            --navy: #0b162c;
+            --navy-light: #152547;
+            --gold: #d4af37;
+            --gold-hover: #b59226;
+            --crimson: #8b1e24;
+            --white: #ffffff;
+            --bg-light: #f4f6f9;
+            --text-dark: #1e293b;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+        body { background-color: var(--bg-light); color: var(--text-dark); }
+
+        #login-screen {
+            min-height: 100vh;
+            background: linear-gradient(135deg, var(--navy) 0%, #1a2f5a 100%);
+            display: flex; justify-content: center; align-items: center; padding: 20px;
+        }
+        .login-card {
+            background: var(--white); padding: 40px; border-radius: 12px;
+            width: 100%; max-width: 400px; text-align: center;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.4); border-top: 6px solid var(--gold);
+        }
+        .crest {
+            width: 65px; height: 65px; background: var(--navy); color: var(--gold);
+            border: 3px solid var(--gold); border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: bold; font-size: 20px; margin: 0 auto 15px;
+        }
+        .input-group { text-align: left; margin-bottom: 15px; }
+        .input-group label { display: block; font-size: 12px; font-weight: bold; color: var(--navy); margin-bottom: 5px; }
+        .input-group input { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; }
+        .btn-gold {
+            width: 100%; padding: 12px; background: var(--gold); color: var(--navy);
+            border: none; border-radius: 6px; font-weight: bold; cursor: pointer; margin-top: 10px;
+        }
+        .btn-gold:hover { background: var(--gold-hover); }
+        /* PORTAL STYLES */
+        #portal-screen { display: none; }
+        header {
+            background: var(--navy); color: var(--white); padding: 15px 30px;
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 4px solid var(--gold); flex-wrap: wrap; gap: 10px;
+        }
+        .brand { display: flex; align-items: center; gap: 12px; }
+        .brand-badge { background: var(--gold); color: var(--navy); font-weight: bold; padding: 8px 12px; border-radius: 6px; }
+        .btn-logout { background: var(--crimson); color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        
+        nav { background: var(--navy-light); display: flex; padding: 0 30px; overflow-x: auto; }
+        nav button { background: none; border: none; color: #cbd5e1; padding: 14px 18px; font-weight: 600; cursor: pointer; border-bottom: 3px solid transparent; }
+        nav button.active { color: var(--gold); border-bottom: 3px solid var(--gold); }
+
+        .container { max-width: 1100px; margin: 25px auto; padding: 0 15px; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .stat-card { background: var(--white); padding: 18px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); border-left: 5px solid var(--navy); }
+        .stat-card.gold { border-left-color: var(--gold); }
+        .stat-card.crimson { border-left-color: var(--crimson); }
+        .stat-card .num { font-size: 28px; font-weight: bold; color: var(--navy); margin-top: 5px; }
+
+        .card { background: var(--white); padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px; }
+        
+        .btn-primary { background: var(--navy); color: var(--gold); border: 1px solid var(--gold); padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .btn-crimson { background: var(--crimson); color: white; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .btn-whatsapp { background: #25D366; color: white; border: none; padding: 5px 10px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #e2e8f0; font-size: 14px; }
+        th { background: var(--navy); color: var(--gold); }
+
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 15px; }
+        .form-grid input { width: 100%; padding: 9px; border: 1px solid #cbd5e1; border-radius: 6px; }
+        .tt-grid { overflow-x: auto; }
+        .tt-grid input { width: 75px; padding: 5px; text-align: center; border: 1px solid #cbd5e1; border-radius: 4px; }
+
+        .badge-absent { background: #fee2e2; color: var(--crimson); padding: 3px 8px; border-radius: 12px; font-weight: bold; font-size: 12px; }
+        .badge-present { background: #dcfce7; color: #166534; padding: 3px 8px; border-radius: 12px; font-weight: bold; font-size: 12px; }
+
+        @media print { header, nav, .no-print { display: none !important; } }
+    </style>
+        <script>
+        var fbBase = "https://gstatic.com" + "/firebasejs/9.23.0/";
+        document.write('<scr' + 'ipt src="' + fbBase + 'firebase-app-compat.js"><\/scr' + 'ipt>');
+        document.write('<scr' + 'ipt src="' + fbBase + 'firebase-firestore-compat.js"><\/scr' + 'ipt>');
+    </script>
+</head>
+<body>
+<!-- LOGIN SCREEN -->
+<div id="login-screen">
+    <div class="login-card">
+        <img src="logo.png" alt="SCC Crest" style="width: 85px; height: 85px; object-fit: contain; margin: 0 auto 15px; display: block;">
+        <h2 style="color: var(--navy);">SANDALANKA CENTRAL COLLEGE</h2>
+        <p style="color: var(--crimson); font-weight: bold; font-size: 13px; margin-bottom: 20px;">Royal Staff & Auto-Relief Portal</p>
+        <div class="input-group">
+            <label>Staff ID / Username</label>
+            <input type="text" id="login-user" value="principal@scc.lk">
+        </div>
+        <div class="input-group">
+            <label>Password</label>
+            <input type="password" id="login-pass" value="12345678">
+        </div>
+        <button class="btn-gold" onclick="login()">SIGN IN TO PORTAL</button>
+        <p style="margin-top: 20px; font-size: 11px; color: #64748b;">Developed by <strong>A. Sadew Sathsara De Zoysa</strong> (2028 A/L Science)</p>
+    </div>
+</div>
+
+<!-- MAIN PORTAL -->
+<div id="portal-screen">
+    <header>
+        <div class="brand">
+            <img src="logo.png" alt="SCC Crest" style="width: 45px; height: 45px; object-fit: contain; background: white; border-radius: 50%; padding: 2px;">
+            <div>
+                <h3 style="font-size: 16px;">SANDALANKA CENTRAL COLLEGE</h3>
+                <small style="color: var(--gold);">Royal Academic & Auto-Relief System</small>
+            </div>
+        </div>
+        <button class="btn-logout" onclick="logout()">LOGOUT</button>
+    </header>
+
+    <nav>
+        <button class="active" onclick="switchTab('dashboard', this)">Live Dashboard</button>
+        <button onclick="switchTab('attendance', this)">Daily Attendance</button>
+        <button onclick="switchTab('teachers', this)">Teachers & Timetable (Add)</button>
+        <button onclick="switchTab('history', this)">Relief History</button>
+
+    </nav>
+
+    <div class="container">
+        <!-- TAB 1: DASHBOARD -->
+        <div id="dashboard" class="tab-content active">
+            <div class="stats-grid">
+                <div class="stat-card"><h3>Total Staff</h3><div class="num" id="stat-total">0</div></div>
+                <div class="stat-card gold"><h3>Present Today</h3><div class="num" id="stat-present">0</div></div>
+                <div class="stat-card crimson"><h3>Absent Today</h3><div class="num" id="stat-absent">0</div></div>
+                <div class="stat-card"><h3>Reliefs Assigned</h3><div class="num" id="stat-relief">0</div></div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h2 style="color: var(--navy);">Today's Automated Relief Allocation</h2>
+                        <small id="today-date-label" style="color: #64748b;"></small>
+                    </div>
+                    <div class="no-print" style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <select id="day-selector" style="padding: 8px; border-radius: 6px; border: 1px solid #cbd5e1;">
+                            <option value="Monday">Monday</option>
+                            <option value="Tuesday">Tuesday</option>
+                            <option value="Wednesday">Wednesday</option>
+                            <option value="Thursday">Thursday</option>
+                            <option value="Friday">Friday</option>
+                        </select>
+                        <button class="btn-gold" style="margin:0; width:auto;" onclick="generateRelief()">⚡ AUTO-GENERATE RELIEF</button>
+                        <button class="btn-primary" onclick="window.print()">🖨️ PRINT / PDF</button>
+                    </div>
+                </div>
+                <table>
+                    <thead>
+                        <tr><th>Period</th><th>Class</th><th>Absent Teacher</th><th>Relief Teacher</th><th>Alert</th></tr>
+                    </thead>
+                    <tbody id="relief-table-body">
+                        <tr><td colspan="5" style="text-align:center; color:#64748b;">Mark absent teachers and click Auto-Generate Relief.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- TAB 2: ATTENDANCE -->
+        <div id="attendance" class="tab-content">
+            <div class="card">
+                <div class="card-header">
+                    <h2 style="color: var(--navy);">Daily Teacher Attendance</h2>
+                    <button class="btn-crimson" onclick="resetAttendance()">Reset All to Present</button>
+                </div>
+                <table>
+                    <thead>
+                        <tr><th>Name</th><th>Subject</th><th>Relief Count</th><th>Status</th><th>Action</th></tr>
+                    </thead>
+                    <tbody id="attendance-table-body"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- TAB 3: TEACHERS & TIMETABLE -->
+        <div id="teachers" class="tab-content">
+            <div class="card">
+                <h2 style="color: var(--navy); margin-bottom: 15px;">Add Teacher & Weekly Timetable (8 Periods)</h2>
+                <div class="form-grid">
+                    <div><label>Teacher Name</label><input type="text" id="t-name" placeholder="Mr. K. Perera"></div>
+                    <div><label>Subject</label><input type="text" id="t-subject" placeholder="Maths"></div>
+                    <div><label>WhatsApp (947...)</label><input type="text" id="t-phone" placeholder="94771234567"></div>
+                </div>
+                <p style="font-size: 12px; color: var(--crimson); margin-bottom: 8px; font-weight: bold;">* Enter Class (e.g. 10-A) for teaching periods. Leave blank if FREE.</p>
+                <div class="tt-grid">
+                    <table>
+                        <thead><tr><th>Day</th><th>P1</th><th>P2</th><th>P3</th><th>P4</th><th>P5</th><th>P6</th><th>P7</th><th>P8</th></tr></thead>
+                        <tbody id="tt-input-body"></tbody>
+                    </table>
+                </div>
+                <button class="btn-gold" style="margin-top: 15px;" onclick="saveTeacher()">+ SAVE TEACHER & TIMETABLE</button>
+            </div>
+
+                       <div class="card">
+                <div class="card-header">
+                    <h2 style="color: var(--navy);">Registered Teachers List</h2>
+                    <div class="no-print" style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <button class="btn-crimson" onclick="resetReliefCounts()">🔄 Reset Term Reliefs</button>
+                        <button class="btn-primary" onclick="exportBackup()">💾 Backup Data</button>
+                        <button class="btn-gold" style="margin:0; width:auto; padding: 8px 14px;" onclick="document.getElementById('import-file').click()">📂 Restore Data</button>
+                        <input type="file" id="import-file" accept=".json" style="display:none;" onchange="importBackup(event)">
+                    </div>
+                </div>
+
+                <table>
+                    <thead><tr><th>Name</th><th>Subject</th><th>WhatsApp</th><th>Reliefs</th><th>Action</th></tr></thead>
+                    <tbody id="teachers-list-body"></tbody>
+                </table>
+            </div>
+        </div>
+        <div id="history" class="tab-content">
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h2 style="color: var(--navy);">Past Relief Allocation History</h2>
+                        <small style="color: #64748b;">Automatically saved whenever you generate daily reliefs</small>
+                    </div>
+                    <div class="no-print" style="display: flex; gap: 8px;">
+                        <button class="btn-primary" onclick="window.print()">PRINT HISTORY</button>
+                        <button class="btn-crimson" onclick="clearHistory()">CLEAR ALL</button>
+                    </div>
+                </div>
+                <div id="history-container">
+                    <p style="text-align:center; color:#64748b; padding: 20px;">No history records saved yet.</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+<script>
+    const firebaseConfig = {
+    apiKey: "AIzaSyC7vehForcAxpV_V4DSKB3XjR0050jzJ9c",
+    authDomain: "://firebaseapp.com",
+    projectId: "scc-relief-portal",
+    storageBucket: "scc-relief-portal.firebasestorage.app",
+    messagingSenderId: "722882082112",
+    appId: "1:722882082112:web:abf572efc98ef152e0b6a5"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+let teachers = [];
+let generatedReliefs = [];
+let reliefHistory = [];
+ 
+    function buildTimetableInputs() {
+        const tbody = document.getElementById('tt-input-body');
+        tbody.innerHTML = DAYS.map(day => {
+            let cells = '';
+            for(let p=0; p<8; p++) {
+                cells += `<td><input type="text" id="tt-${day}-${p}" placeholder="FREE"></td>`;
+            }
+            return `<tr><td><strong>${day}</strong></td>${cells}</tr>`;
+        }).join('');
+    }
+
+    function login() {
+        const u = document.getElementById('login-user').value;
+        const p = document.getElementById('login-pass').value;
+        if(u === "principal@scc.lk" && p === "12345678") {
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('portal-screen').style.display = 'block';
+            initApp();
+        } else {
+            alert("Invalid Login! Use principal@scc.lk / 12345678");
+        }
+    }
+
+    function logout() {
+        document.getElementById('portal-screen').style.display = 'none';
+        document.getElementById('login-screen').style.display = 'flex';
+    }
+
+    function switchTab(tabId, btn) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('nav button').forEach(el => el.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        btn.classList.add('active');
+    }
+
+    function saveData() {
+    db.collection("scc_portal").doc("main_data").set({
+        teachers: teachers,
+        history: reliefHistory
+    });
+    renderAll();
+}
+
+
+    function saveTeacher() {
+        const name = document.getElementById('t-name').value.trim();
+        const subject = document.getElementById('t-subject').value.trim();
+        const phone = document.getElementById('t-phone').value.trim();
+        if(!name || !subject) { alert("Enter Teacher Name & Subject!"); return; }
+
+        let timetable = {};
+        DAYS.forEach(day => {
+            timetable[day] = [];
+            for(let p=0; p<8; p++) {
+                timetable[day].push(document.getElementById(`tt-${day}-${p}`).value.trim());
+            }
+        });
+
+        teachers.push({ id: Date.now(), name, subject, phone, reliefCount: 0, absent: false, timetable });
+        document.getElementById('t-name').value = '';
+        document.getElementById('t-subject').value = '';
+        document.getElementById('t-phone').value = '';
+        DAYS.forEach(day => { for(let p=0; p<8; p++) document.getElementById(`tt-${day}-${p}`).value = ''; });
+        saveData();
+        alert("Teacher & Timetable Saved!");
+    }
+    function deleteTeacher(id) {
+        if(confirm("Remove this teacher?")) {
+            teachers = teachers.filter(t => t.id !== id);
+            saveData();
+        }
+    }
+
+    function toggleAttendance(id) {
+        const t = teachers.find(t => t.id === id);
+        if(t) t.absent = !t.absent;
+        saveData();
+    }
+
+    function resetAttendance() {
+        teachers.forEach(t => t.absent = false);
+        generatedReliefs = [];
+          saveData();
+    renderReliefTable();
+    saveToHistory(selectedDay, generatedReliefs);
+} 
+
+    function generateRelief() {
+        const selectedDay = document.getElementById('day-selector').value;
+        const absentTeachers = teachers.filter(t => t.absent);
+        const presentTeachers = teachers.filter(t => !t.absent);
+
+        if(absentTeachers.length === 0) { alert("No absent teachers marked!"); return; }
+
+        generatedReliefs = [];
+        let busyInPeriod = { 0:[], 1:[], 2:[], 3:[], 4:[], 5:[], 6:[], 7:[] };
+
+        absentTeachers.forEach(absTeacher => {
+            const daySchedule = absTeacher.timetable[selectedDay];
+            for(let p = 0; p < 8; p++) {
+                const classToCover = daySchedule[p];
+                if(classToCover && classToCover !== "") {
+                    let candidates = presentTeachers.filter(pt => {
+                        const isFree = !pt.timetable[selectedDay][p] || pt.timetable[selectedDay][p] === "";
+                        const notBusy = !busyInPeriod[p].includes(pt.id);
+                        return isFree && notBusy;
+                    });
+                    candidates.sort((a, b) => a.reliefCount - b.reliefCount);
+
+                    if(candidates.length > 0) {
+                        const chosen = candidates;
+                        chosen.reliefCount += 1;
+                        busyInPeriod[p].push(chosen.id);
+                        generatedReliefs.push({
+                            period: `Period 0${p+1}`, className: classToCover,
+                            absentName: `${absTeacher.name} (${absTeacher.subject})`,
+                            reliefName: `${chosen.name} (${chosen.subject})`,
+                            reliefPhone: chosen.phone, rawReliefName: chosen.name
+                        });
+                    } else {
+                        generatedReliefs.push({
+                            period: `Period 0${p+1}`, className: classToCover,
+                            absentName: `${absTeacher.name} (${absTeacher.subject})`,
+                            reliefName: "⚠️ NO FREE TEACHER", reliefPhone: "", rawReliefName: ""
+                        });
+                    }
+                }
+            }
+        });
+        saveData();
+        renderReliefTable();
+        saveToHistory(selectedDay, generatedReliefs);
+    }
+
+    function sendWhatsApp(phone, teacherName, period, className) {
+        if(!phone) { alert("No WhatsApp number saved!"); return; }
+        const msg = `*SANDALANKA CENTRAL COLLEGE - RELIEF ALERT*%0A%0ADear ${teacherName},%0AYou have a relief period today:%0A• *Period:* ${period}%0A• *Class:* ${className}%0A%0AThank you! - Principal Office`;
+        window.open(`https://wa.me{phone}?text=${msg}`, '_blank');
+    }
+
+    function renderReliefTable() {
+        const tbody = document.getElementById('relief-table-body');
+        document.getElementById('stat-relief').innerText = generatedReliefs.length;
+        if(generatedReliefs.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#64748b;">No relief periods generated yet.</td></tr>`;
+            return;
+        }
+        tbody.innerHTML = generatedReliefs.map(r => `
+            <tr>
+                <td><strong>${r.period}</strong></td>
+                <td><strong>${r.className}</strong></td>
+                <td>${r.absentName}</td>
+                <td style="color: var(--navy); font-weight: bold;">${r.reliefName}</td>
+                <td>${r.reliefPhone ? `<button class="btn-whatsapp" onclick="sendWhatsApp('${r.reliefPhone}', '${r.rawReliefName}', '${r.period}', '${r.className}')">📲 WhatsApp</button>` : '-'}</td>
+            </tr>
+        `).join('');
+    }
+
+    function renderAll() {
+        const total = teachers.length;
+        const absent = teachers.filter(t => t.absent).length;
+        document.getElementById('stat-total').innerText = total;
+        document.getElementById('stat-absent').innerText = absent;
+        document.getElementById('stat-present').innerText = total - absent;
+
+        document.getElementById('attendance-table-body').innerHTML = teachers.map(t => `
+            <tr>
+                <td><strong>${t.name}</strong></td>
+                <td>${t.subject}</td>
+                <td>${t.reliefCount}</td>
+                <td>${t.absent ? '<span class="badge-absent">ABSENT</span>' : '<span class="badge-present">PRESENT</span>'}</td>
+                <td><button class="btn-primary" style="padding:4px 10px; font-size:12px;" onclick="toggleAttendance(${t.id})">Mark ${t.absent ? 'Present' : 'Absent'}</button></td>
+            </tr>
+        `).join('');
+
+        document.getElementById('teachers-list-body').innerHTML = teachers.map(t => `
+            <tr>
+                <td><strong>${t.name}</strong></td>
+                <td>${t.subject}</td>
+                <td>${t.phone || '-'}</td>
+                <td>${t.reliefCount}</td>
+                <td><button class="btn-crimson" style="padding:4px 8px; font-size:12px;" onclick="deleteTeacher(${t.id})">Delete</button></td>
+            </tr>
+        `).join('');
+    }
+
+    function initApp() {
+        buildTimetableInputs();
+        const today = new Date();
+        document.getElementById('today-date-label').innerText = "Date: " + today.toDateString();
+        const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+        const currentDay = dayNames[today.getDay()];
+        if(DAYS.includes(currentDay)) document.getElementById('day-selector').value = currentDay;
+         db.collection("scc_portal").doc("main_data").onSnapshot(function(doc) {
+        if (doc.exists) {
+            var data = doc.data();
+            teachers = data.teachers || [];
+            reliefHistory = data.history || [];
+        }
+        renderAll();
+        renderHistory();
+    });
+}
+function saveToHistory(dayName, reliefsList) {
+    if(reliefsList.length === 0) return;
+    var todayStr = new Date().toDateString();
+    
+    // Remove duplicate entry if generated multiple times on the same date
+    reliefHistory = reliefHistory.filter(function(item) { return item.date !== todayStr; });
+    
+    reliefHistory.unshift({
+        id: Date.now(),
+        date: todayStr,
+        day: dayName,
+        records: reliefsList
+    });
+    
+    saveData();
+    renderHistory();
+}
+
+function deleteHistoryItem(id) {
+    if(confirm("Delete this day's history record?")) {
+        reliefHistory = reliefHistory.filter(function(item) { return item.id !== id; });
+        saveData();
+    }
+}
+
+function clearHistory() {
+    if(confirm("Are you sure you want to delete ALL past history records?")) {
+        reliefHistory = [];
+        saveData();
+        renderHistory();
+    }
+}
+
+function renderHistory() {
+    var container = document.getElementById('history-container');
+    if(!container) return;
+    if(reliefHistory.length === 0) {
+        container.innerHTML = '<p style="text-align:center; color:#64748b; padding: 20px;">No history records saved yet.</p>';
+        return;
+    }
+    
+    container.innerHTML = reliefHistory.map(function(entry) {
+        var rows = entry.records.map(function(r) {
+            return '<tr>' +
+                '<td><strong>' + r.period + '</strong></td>' +
+                '<td><strong>' + r.className + '</strong></td>' +
+                '<td>' + r.absentName + '</td>' +
+                '<td style="color: var(--navy); font-weight: bold;">' + r.reliefName + '</td>' +
+            '</tr>';
+        }).join('');
+        
+        return '<div style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 15px; margin-bottom: 20px; background: #f8fafc;">' +
+            '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">' +
+                '<h3 style="color: var(--navy); font-size: 15px;">' + entry.date + ' (' + entry.day + ') - ' + entry.records.length + ' Periods</h3>' +
+                '<button class="btn-crimson no-print" style="padding:4px 10px; font-size:12px;" onclick="deleteHistoryItem(' + entry.id + ')">Delete</button>' +
+            '</div>' +
+            '<table>' +
+                '<thead><tr><th>Period</th><th>Class</th><th>Absent Teacher</th><th>Relief Teacher</th></tr></thead>' +
+                '<tbody>' + rows + '</tbody>' +
+            '</table>' +
+        '</div>';
+    }).join('');
+}
+function saveToHistory(dayName, reliefsList) {
+    if(reliefsList.length === 0) return;
+    var todayStr = new Date().toDateString();
+    reliefHistory = reliefHistory.filter(function(item) { return item.date !== todayStr; });
+    reliefHistory.unshift({ id: Date.now(), date: todayStr, day: dayName, records: reliefsList });
+    localStorage.setItem('scc_history', JSON.stringify(reliefHistory));
+    renderHistory();
+}
+
+function deleteHistoryItem(id) {
+    if(confirm("Delete this day's history record?")) {
+        reliefHistory = reliefHistory.filter(function(item) { return item.id !== id; });
+        localStorage.setItem('scc_history', JSON.stringify(reliefHistory));
+        renderHistory();
+    }
+}
+
+function clearHistory() {
+    if(confirm("Delete ALL past history records?")) {
+        reliefHistory = [];
+        localStorage.setItem('scc_history', JSON.stringify(reliefHistory));
+        renderHistory();
+    }
+}
+
+function renderHistory() {
+    var container = document.getElementById('history-container');
+    if(!container) return;
+    if(reliefHistory.length === 0) {
+        container.innerHTML = '<p style="text-align:center; color:#64748b; padding: 20px;">No history records saved yet.</p>';
+        return;
+    }
+    container.innerHTML = reliefHistory.map(function(entry) {
+        var rows = entry.records.map(function(r) {
+            return '<tr>' +
+                '<td><strong>' + r.period + '</strong></td>' +
+                '<td><strong>' + r.className + '</strong></td>' +
+                '<td>' + r.absentName + '</td>' +
+                '<td style="color: var(--navy); font-weight: bold;">' + r.reliefName + '</td>' +
+            '</tr>';
+        }).join('');
+        return '<div style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 15px; margin-bottom: 20px; background: #f8fafc;">' +
+            '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">' +
+                '<h3 style="color: var(--navy); font-size: 15px;">' + entry.date + ' (' + entry.day + ') - ' + entry.records.length + ' Periods</h3>' +
+                '<button class="btn-crimson no-print" style="padding:4px 10px; font-size:12px;" onclick="deleteHistoryItem(' + entry.id + ')">Delete</button>' +
+            '</div>' +
+            '<table><thead><tr><th>Period</th><th>Class</th><th>Absent Teacher</th><th>Relief Teacher</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+        '</div>';
+    }).join('');
+}
+function resetReliefCounts() {
+    if(confirm("Reset relief counts to 0 for ALL teachers? (Use this at the start of a new school term)")) {
+        teachers.forEach(function(t) { t.reliefCount = 0; });
+        saveData();
+        alert("All relief counts have been reset to 0!");
+    }
+}
+
+function exportBackup() {
+    var data = { teachers: teachers, history: reliefHistory };
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "SCC_Portal_Backup_" + new Date().toISOString().slice(0,10) + ".json";
+    a.click();
+}
+
+function importBackup(event) {
+    var file = event.target.files;
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            var data = JSON.parse(e.target.result);
+            if(data.teachers) {
+                teachers = data.teachers;
+                reliefHistory = data.history || [];
+                localStorage.setItem('scc_history', JSON.stringify(reliefHistory));
+                saveData();
+                renderHistory();
+                alert("Backup restored successfully!");
+            }
+        } catch(err) {
+            alert("Invalid backup file!");
+        }
+    };
+    reader.readAsText(file);
+}
+</script>
+</body>
+</html>
